@@ -18,13 +18,13 @@ from pathlib import Path
 
 import numpy as np
 
-from view_transition_rl.envs.metrics import longitudinal_metrics
 from view_transition_rl.simulation import PHANTOMS, PhantomEnv
 from view_transition_rl.simulation.geometry import euler_from_pose
 from view_transition_rl.visual_servoing.controllers import CONTROLLERS, contact_motion
 from view_transition_rl.visual_servoing.cylinder_fit import fit_bent_cylinder
 from view_transition_rl.visual_servoing.plane_fit import fit_image_plane
 from view_transition_rl.visual_servoing.features import boundary_nodes
+from view_transition_rl.visual_servoing.metrics import longitudinal_metrics
 
 
 # Arrow key -> body displacement direction along phantom (x, y); unknown to the controller.

@@ -20,10 +20,10 @@ from collections import deque
 
 import numpy as np
 
-from ..envs.metrics import is_longitudinal, longitudinal_metrics
 from ..simulation.geometry import rotation_xyz
 from .cylinder_fit import fit_bent_cylinder
 from .features import FOV_MM, MASK_SHAPE, boundary_points_3d, center_controller, mask_measures  # noqa: F401 (for your controller)
+from .metrics import is_longitudinal, longitudinal_metrics
 from .plane_fit import fit_image_plane, vicinity_weights
 
 
