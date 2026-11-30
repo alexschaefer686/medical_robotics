@@ -2,6 +2,7 @@
 
 python -m view_transition_rl.visual_servoing.run --offset-x 8 --delay 0.5
 python -m view_transition_rl.visual_servoing.run --no-view --output outputs/visual_servoing/run
+python -m view_transition_rl.visual_servoing.run --ros-node vessel_tracking_example_3 --ros-param far_width_ratio=0.5
 
 The controller only gets the mask; its relative motions are executed like a robot
 that keeps skin contact (move_probe) and reported back with controller.moved().
@@ -231,6 +232,17 @@ def run(controller, env, max_steps=None, view=None, output_dir=None, delay=0.0, 
     return trajectory
 
 
+def ros_param(text, parser):
+    """"NAME=VALUE" -> (name, value), the value parsed as JSON (numbers, true/false, lists), else a string."""
+    name, sep, value = text.partition("=")
+    if not sep or not name:
+        parser.error(f"--ros-param {text!r}: expected NAME=VALUE")
+    try:
+        return name.lstrip("~"), json.loads(value)
+    except json.JSONDecodeError:
+        return name.lstrip("~"), value
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--controller", choices=sorted(CONTROLLERS), default="sequential")
@@ -252,6 +264,14 @@ def main(argv=None):
     parser.add_argument("--roll-weight", type=float, default=1.0,
                         help="Pull of the fitted image plane towards roll = 0, in mm^2 (see plane_fit)")
     parser.add_argument("--output", help="Save trajectory.csv, final mask and (with view) frames")
+    parser.add_argument("--ros-node", metavar="SCRIPT",
+                        help="Use this ROS1 node script, unchanged, as the controller instead of --controller: "
+                             "a path or a script name in visual_servoing/, e.g. vessel_tracking_example_3 "
+                             "(see ros_sim_bridge)")
+    parser.add_argument("--ros-param", action="append", default=[], metavar="NAME=VALUE",
+                        help="ROS parameter for --ros-node, name without ~, e.g. far_width_ratio=0.5; repeatable")
+    parser.add_argument("--ros-image-x-sign", type=float, choices=[-1.0, 1.0], default=-1.0,
+                        help="-1: give the node the mask mirrored like the robot's image (default); +1: as is")
     args = parser.parse_args(argv)
 
     env = PhantomEnv(phantom=args.phantom)
@@ -269,8 +289,14 @@ def main(argv=None):
             cloud_view = PointCloudView(env)
             cloud_view.show()
     max_steps = args.max_steps if args.max_steps is not None or view is not None else 100
+    if args.ros_node:
+        from view_transition_rl.visual_servoing.ros_sim_bridge import RosNodeController
+        controller = RosNodeController(args.ros_node, dict(ros_param(text, parser) for text in args.ros_param),
+                                       image_x_sign=args.ros_image_x_sign)
+    else:
+        controller = CONTROLLERS[args.controller]()
     try:
-        trajectory = run(CONTROLLERS[args.controller](), env, max_steps, view, args.output,
+        trajectory = run(controller, env, max_steps, view, args.output,
                          delay=0 if view is None else args.delay, body_step=args.body_step,
                          probe_step=args.probe_step,
                          cloud_view=cloud_view, fit_degree=args.fit_degree, roll_weight=args.roll_weight)
